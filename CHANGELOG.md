@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Requires h2 0.19.1. Over HTTP/2, a server that closed the connection
+  while `connect` was setting up the session could kill the calling
+  process. The connection is no longer linked to that process.
+
 ## 0.5.13 - 2026-11-21
 
 - Requires quic 3.3.0. Over HTTP/3, `connect` to a server that closed the
