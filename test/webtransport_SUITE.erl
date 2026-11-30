@@ -900,9 +900,9 @@ connection_close_ends_session_test(Config) ->
         process_flag(trap_exit, false)
     end.
 
-%% The h2 connection belongs to the session's data loop. When the session
-%% ends the connection stops with {shutdown, {owner_exit, normal}}; the
-%% process that called connect must not be linked to it, or it dies too.
+%% The h2 connection belongs to the session's data loop and stops when the
+%% loop does. The process that called connect is linked to the session, not
+%% to the connection.
 h2_caller_not_linked_to_connection_test(Config) ->
     Port = proplists:get_value(port, Config),
     {ok, Session} = webtransport:connect("localhost", Port, <<"/test">>, #{
