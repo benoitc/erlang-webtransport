@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.14 - 2026-11-30
 
 - Requires h2 0.19.1. Over HTTP/2, a server that closed the connection
   while `connect` was setting up the session could kill the calling
