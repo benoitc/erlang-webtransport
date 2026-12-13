@@ -116,6 +116,11 @@ handle_info(Info, State) ->
     {ok, State} | {ok, State, Actions} | {stop, Reason, State}
 ```
 
+When the peer sends GOAWAY on the connection, over HTTP/3 or HTTP/2, you
+receive `{goaway, Id}` here. The session is then draining: you cannot open
+new streams, existing streams and datagrams keep working, and the session
+ends once its streams are done.
+
 ### `handle_action_failed/3` (optional)
 
 Called when an action returned by a callback fails to dispatch (e.g. sending

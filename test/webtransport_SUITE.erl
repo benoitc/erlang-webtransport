@@ -859,7 +859,8 @@ flush_exits() ->
 
 %% http3-17 §6, http2-16 §3.4: the connection closing ends every session on
 %% it. Only the client's connection is closed, so the server session can
-%% learn it from the connection alone.
+%% learn it from the connection alone. h2:close sends GOAWAY first, and an
+%% idle session that gets one stops at once (http2-16 §6.13), as on h3.
 connection_close_ends_session_test(Config) ->
     process_flag(trap_exit, true),
     Transport = proplists:get_value(transport, Config),
@@ -883,8 +884,12 @@ connection_close_ends_session_test(Config) ->
         %% for.
         Ref = erlang:monitor(process, Session),
         ok = close_client_connection(Transport, Session),
+        Expected = case Transport of
+            h3 -> {closed, 0, <<"connection closed">>};
+            h2 -> normal
+        end,
         receive
-            {terminated, _Server, {closed, 0, <<"connection closed">>}} -> ok
+            {terminated, _Server, Expected} -> ok
         after 5000 ->
             error(server_session_not_closed)
         end,

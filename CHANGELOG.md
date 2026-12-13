@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Over HTTP/2, a GOAWAY from the peer was ignored, while over HTTP/3 it
+  moves the session to draining and tells the handler. Both transports now
+  do the same (http2-16 Section 6.13). An HTTP/2 client that closes its
+  connection sends GOAWAY first, so the handler of an idle server session
+  now sees a normal end instead of a closed connection.
+
 ## 0.5.15 - 2026-12-13
 
 - Requires quic 3.4.0. Over HTTP/3, a listener no longer keeps an
