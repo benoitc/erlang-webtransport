@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.16 - 2026-12-13
 
 - Requires h2 0.20.0. Over HTTP/2, `connect` to an IP address sent that
   address as the TLS server name, which TLS does not allow (RFC 6066
