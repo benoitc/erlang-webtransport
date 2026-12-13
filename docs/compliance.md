@@ -20,9 +20,8 @@ Draft-02 and draft-07 (`compat_mode => legacy_browser_compat`) are kept on a
 separate path for Chrome, Firefox, Safari 26 and webtransport-go. They never
 mix with the latest drafts in one handshake.
 
-Audited 2026-11-13 against quic 2.7.0 and h2 0.17.0. The library now
-requires quic 3.4.0 and h2 0.19.1; the [changelog](../CHANGELOG.md) lists what
-changed since the audit.
+Audited 2026-12-13 against quic 3.4.0 and h2 0.19.1. http3-17, http2-16 and
+overview-14 are still the current revisions.
 
 ## What is covered
 
@@ -63,11 +62,15 @@ changed since the audit.
   held and replayed, within caps (64 streams, 64 datagrams, 1 MiB of data per
   connection); streams of an ended or refused session are reset with
   WT_SESSION_GONE. Session ids that are not client bidi stream ids close the
-  connection with H3_ID_ERROR.
+  connection with H3_ID_ERROR. quic closes the connection with
+  H3_DATAGRAM_ERROR on a datagram without a valid Quarter Stream ID, and
+  drops datagrams that arrive after the peer ended its side of the CONNECT
+  stream (RFC 9297 §2.1).
 - **Lifecycle.** A handler's `init/3` actions run once the session is
   established. A session that ends for any reason sends WT_CLOSE_SESSION.
-  GOAWAY moves sessions to draining; a draining session still sends and
-  receives datagrams and stops once its streams are done. Finished streams
+  GOAWAY, on HTTP/3 and HTTP/2, moves sessions to draining and is passed to
+  the handler; a draining session still sends and receives datagrams and
+  stops once its streams are done. Finished streams
   leave the session state.
 
 ## Known gaps

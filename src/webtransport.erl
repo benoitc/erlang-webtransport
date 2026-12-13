@@ -1388,6 +1388,13 @@ h2_data_event({h2, Conn, {peer_settings, Settings}},
         _ ->
             {continue, Buf}
     end;
+%% http2-16 §6.13: GOAWAY asks the application to shut its sessions down,
+%% as on h3 (http3-17 §4.7). The session moves to draining; its streams and
+%% the CONNECT stream keep working.
+h2_data_event({h2, Conn, {goaway, LastStreamId, _ErrorCode}},
+              {Conn, _, Session, _, _}, Buf) ->
+    webtransport_session:goaway(Session, LastStreamId),
+    {continue, Buf};
 h2_data_event({h2, Conn, {stream_reset, StreamId, _ErrorCode}},
               {Conn, StreamId, Session, ConnRef, SessionRef}, _Buf) ->
     cleanup_data_loop(ConnRef, SessionRef),

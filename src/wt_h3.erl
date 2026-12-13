@@ -86,8 +86,9 @@ server_settings(legacy_browser_compat, _Opts) ->
 %% that we use flow control (http3-17 §5.1).
 -spec client_settings(client_mode(), map()) -> map().
 client_settings(latest, Opts) ->
-    %% quic validates an outgoing extended CONNECT against our own
-    %% enable_connect_protocol, so the client sends it too.
+    %% http3-17 §3.1 does not ask a client for enable_connect_protocol, and
+    %% quic (3.4 and later) checks the server's before sending extended
+    %% CONNECT. Sending it is allowed and has no effect on a server.
     (flow_control_settings(Opts))#{
         enable_connect_protocol => 1,
         ?SETTINGS_WT_ENABLED_H3 => 1

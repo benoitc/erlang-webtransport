@@ -51,6 +51,26 @@ loop_stops_on_bad_wt_enabled_test() ->
     end,
     ?assertEqual(ok, wait_down(LoopRef)).
 
+%% http2-16 §6.13: a GOAWAY on the connection is a signal to the session, as
+%% on h3 (http3-17 §4.7). The loop passes it on and keeps reading.
+loop_forwards_goaway_test() ->
+    Conn = spawn_conn(),
+    Parent = self(),
+    Session = spawn(fun Fwd() ->
+        receive {'$gen_cast', Msg} -> Parent ! {session_got, Msg}, Fwd() end
+    end),
+    Loop = spawn(fun() -> webtransport:h2_data_loop(Conn, 1, Session) end),
+    Loop ! {h2, Conn, {goaway, 3, no_error}},
+    receive
+        {session_got, M} -> ?assertEqual({goaway, 3}, M)
+    after 1000 ->
+        error(no_cast)
+    end,
+    ?assert(is_process_alive(Loop)),
+    exit(Loop, kill),
+    exit(Session, kill),
+    gen_server:stop(Conn).
+
 %% The loop must exit when the h2 connection dies, even without a `closed'
 %% message — otherwise it orphans for the life of the VM.
 loop_exits_when_conn_dies_test() ->
