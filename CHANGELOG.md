@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.15 - 2026-12-13
 
 - Requires quic 3.4.0. Over HTTP/3, a listener no longer keeps an
   unbounded number of connections from clients that have not proved
