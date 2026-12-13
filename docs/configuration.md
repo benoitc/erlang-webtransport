@@ -138,7 +138,8 @@ with `WT_ALPN_ERROR` and `connect` returns `{error, {alpn_error, _}}`.
 
 `Host` accepts a hostname (string/binary), an IP-literal string, or an
 `inet:ip_address()` tuple. IPv6 literals are bracketed in the `:authority`
-header automatically.
+header automatically. For an IP address, the client sends no TLS server
+name (RFC 6066 Section 3) on either transport.
 
 ## 0-RTT / Session Tickets
 
