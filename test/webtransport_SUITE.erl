@@ -99,6 +99,7 @@
     start_listener_invalid_keyfile_test/1,
     start_listener_bad_pem_test/1,
     sni_callback_round_trip_test/1,
+    no_sni_for_ip_address_test/1,
 
     %% Legacy drafts (draft-02, http3-07) against the default listener
     legacy_draft02_round_trip_test/1,
@@ -173,6 +174,7 @@ groups() ->
         start_listener_invalid_keyfile_test,
         start_listener_bad_pem_test,
         sni_callback_round_trip_test,
+        no_sni_for_ip_address_test,
         slow_handler_bounds_peer_test
     ],
     %% Embedding via h3_settings/0 + accept/4 is HTTP/3-only.
@@ -1871,6 +1873,53 @@ sni_callback_round_trip_test(Config) ->
         webtransport:close_session(Session)
     after
         webtransport:stop_listener(Name)
+    end.
+
+%% RFC 6066 Section 3: an IP address is not a server name, so a client that
+%% connects to one sends no SNI. The listener's `sni_callback' must never see
+%% the address. Over HTTP/3 it is called with `undefined' when the
+%% ClientHello has no SNI; over HTTP/2 it is not called at all.
+no_sni_for_ip_address_test(Config) ->
+    Transport = proplists:get_value(transport, Config),
+    CertFile = proplists:get_value(certfile, Config),
+    KeyFile = proplists:get_value(keyfile, Config),
+    {ok, CertKey} = load_cert_key(CertFile, KeyFile),
+    Self = self(),
+    SniFun = fun(ServerName) ->
+        Self ! {sni_seen, ServerName},
+        {ok, CertKey}
+    end,
+    Name = no_sni_ip_listener,
+    Port = test_helpers:find_free_port(),
+    {ok, _} = webtransport:start_listener(Name, #{
+        transport => Transport,
+        port => Port,
+        certfile => CertFile,
+        keyfile => KeyFile,
+        handler => wt_echo_handler,
+        sni_callback => SniFun
+    }),
+    timer:sleep(100),
+    try
+        {ok, Session} = webtransport:connect("127.0.0.1", Port, <<"/test">>, #{
+            transport => Transport,
+            verify => verify_none,
+            handler_opts => #{owner => self()}
+        }),
+        {ok, StreamId} = webtransport:open_stream(Session, bidi),
+        Payload = <<"no-sni-ping">>,
+        ok = webtransport:send(Session, StreamId, Payload, fin),
+        ?assertEqual(Payload, collect_stream_echo(Session, StreamId, <<>>, 2000)),
+        ?assertEqual([], [S || S <- flush_sni_seen(), S =/= undefined]),
+        webtransport:close_session(Session)
+    after
+        webtransport:stop_listener(Name)
+    end.
+
+flush_sni_seen() ->
+    receive
+        {sni_seen, Seen} -> [Seen | flush_sni_seen()]
+    after 0 -> []
     end.
 
 %% Load a PEM cert/key into the quic-style `sni_callback' result shape:

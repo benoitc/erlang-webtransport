@@ -102,10 +102,6 @@ response_headers(#state{response_headers = Headers}) ->
 -spec connect(string() | binary() | inet:ip_address(), inet:port_number(), binary(), map()) ->
     {ok, state()} | {error, term()}.
 connect(Host, Port, Path, Opts) ->
-    %% h2:connect hands the host to ssl:connect, which accepts an
-    %% inet:ip_address() tuple directly and infers the family from it. h2's
-    %% client opts have no family control and its ssl-opt merge rejects bare
-    %% socket atoms, so for IPv6 we resolve to an address tuple here.
     H2Host = h2_host(Host),
     SSLOpts = maps:get(ssl_opts, Opts, []),
     H2Opts = #{
@@ -263,23 +259,13 @@ authority(Host, Port) when is_binary(Host) ->
 is_ipv6_literal(<<"[", _/binary>>) -> false;
 is_ipv6_literal(Host) -> binary:match(Host, <<":">>) =/= nomatch.
 
-%% Resolve the host into a form ssl:connect can reach. An IP tuple passes
-%% through; an IPv6 literal string/binary is parsed to a tuple so ssl picks
-%% the v6 family (a bare literal string would otherwise resolve as a v4
-%% hostname and fail). Plain hostnames and IPv4 literals are returned as-is.
+%% h2:connect takes a string or binary host. An IP address, IPv4 or IPv6, is
+%% given as its text form: h2 connects to it and, over TLS, sends no server
+%% name for it (RFC 6066 Section 3).
 h2_host(Host) when is_tuple(Host) ->
-    Host;
+    inet:ntoa(Host);
 h2_host(Host) ->
-    HostBin = if is_list(Host) -> list_to_binary(Host); true -> Host end,
-    case is_ipv6_literal(HostBin) of
-        true ->
-            case inet:parse_address(binary_to_list(HostBin)) of
-                {ok, Addr} -> Addr;
-                {error, _} -> Host
-            end;
-        false ->
-            Host
-    end.
+    Host.
 
 %% @doc Build CONNECT request headers for an H2 WebTransport session.
 -spec request_headers(binary(), binary()) -> [{binary(), binary()}].

@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.16 - 2026-12-13
 
+- Requires h2 0.20.0. Over HTTP/2, `connect` to an IP address sent that
+  address as the TLS server name, which TLS does not allow (RFC 6066
+  Section 3); a strict server or proxy could refuse the connection. No
+  server name is sent for an address now, as over HTTP/3, and the server
+  certificate is still checked against it.
 - Over HTTP/2, a GOAWAY from the peer was ignored, while over HTTP/3 it
   moves the session to draining and tells the handler. Both transports now
   do the same (http2-16 Section 6.13). An HTTP/2 client that closes its
