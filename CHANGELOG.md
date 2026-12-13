@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Requires quic 3.4.0. Over HTTP/3, a listener no longer keeps an
+  unbounded number of connections from clients that have not proved
+  their address: past 1024 it answers new ones with a Retry (RFC 9000
+  Section 8.1). Partial HTTP/3 frames and malformed QPACK data from a
+  peer are now bounded or refused as RFC 9114 and RFC 9204 require.
+
 ## 0.5.14 - 2026-11-30
 
 - Requires h2 0.19.1. Over HTTP/2, a server that closed the connection
