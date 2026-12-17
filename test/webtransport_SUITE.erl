@@ -75,6 +75,9 @@
     close_stream_with_queue_test/1,
     server_drain_reaches_client_test/1,
     stream_credit_replenish_test/1,
+    open_stream_with_data_test/1,
+    open_stream_with_data_limit_test/1,
+    open_stream_with_data_send_failure_test/1,
     connection_close_ends_session_test/1,
     h2_caller_not_linked_to_connection_test/1,
     unusable_cacertfile_fails_connect_test/1,
@@ -138,6 +141,9 @@ groups() ->
         close_stream_with_queue_test,
         server_drain_reaches_client_test,
         stream_credit_replenish_test,
+        open_stream_with_data_test,
+        open_stream_with_data_limit_test,
+        open_stream_with_data_send_failure_test,
         connection_close_ends_session_test,
         unusable_cacertfile_fails_connect_test,
         connect_disconnect_test,
@@ -1360,6 +1366,137 @@ stream_credit_replenish_test(Config) ->
         flush_exits(),
         process_flag(trap_exit, false)
     end.
+
+%% The `{open_stream, Type, Data}' and `{open_stream, Type, Data, fin}'
+%% actions open a stream and send on it in one step, so a handler needs no
+%% stream ID. The server session runs the actions; the client sees the
+%% streams.
+open_stream_with_data_test(Config) ->
+    with_open_stream_session(Config, #{}, #{}, fun(Server, Client) ->
+        Server ! {actions, [{open_stream, uni, <<"one">>, fin},
+                            {open_stream, bidi, [<<"tw">>, <<"o">>], fin},
+                            {open_stream, bidi, <<"three">>}]},
+        Streams = collect_streams(Client, 3, #{}),
+        ?assertEqual([{bidi, <<"three">>, open},
+                      {bidi, <<"two">>, fin},
+                      {uni, <<"one">>, fin}],
+                     lists:sort(maps:values(Streams))),
+        ok = webtransport:close_session(Client)
+    end).
+
+%% When no stream can be opened, `handle_action_failed/3' gets the whole
+%% action, as it does for `{open_stream, Type}', and nothing is sent.
+open_stream_with_data_limit_test(Config) ->
+    with_open_stream_session(Config, #{}, #{max_streams_uni => 1}, fun(Server, Client) ->
+        Server ! {actions, [{open_stream, uni, <<"a">>, fin},
+                            {open_stream, uni, <<"b">>, fin}]},
+        receive
+            {action_failed, {open_stream, uni, <<"b">>, fin}, Reason} ->
+                ?assert(lists:member(Reason, [stream_limit_reached, stream_limit]))
+        after 2000 ->
+            error(open_failure_not_reported)
+        end,
+        Streams = collect_streams(Client, 1, #{}),
+        ?assertEqual([{uni, <<"a">>, fin}], maps:values(Streams)),
+        ok = webtransport:close_session(Client)
+    end).
+
+%% The stream opens but the data does not fit, and the handler never gets
+%% the stream's ID. The action fails with the send error, the stream is
+%% reset and the session carries on.
+open_stream_with_data_send_failure_test(Config) ->
+    with_open_stream_session(Config, #{max_send_buffer => 0},
+                             #{max_data => 4, max_stream_data => 4},
+                             fun(Server, Client) ->
+        Server ! {actions, [{open_stream, uni, <<"too big for the window">>, fin},
+                            {open_stream, uni, <<"ok">>, fin}]},
+        receive
+            {action_failed, {open_stream, uni, <<"too big for the window">>, fin}, Reason} ->
+                ?assertEqual(send_buffer_full, Reason)
+        after 2000 ->
+            error(send_failure_not_reported)
+        end,
+        Streams = collect_streams(Client, 2, #{}),
+        ?assertEqual([{uni, reset}, {uni, <<"ok">>, fin}],
+                     lists:sort([closed_or_data(V) || V <- maps:values(Streams)])),
+        ok = webtransport:close_session(Client)
+    end).
+
+closed_or_data({uni, <<>>, {reset, _}}) -> {uni, reset};
+closed_or_data(Other) -> Other.
+
+%% Start a listener whose handler is `wt_open_stream_handler', connect a
+%% client that forwards events to this process, and call `Fun' with the
+%% server session and the client session.
+with_open_stream_session(Config, ListenerOpts, ClientOpts, Fun) ->
+    process_flag(trap_exit, true),
+    Transport = proplists:get_value(transport, Config),
+    Port = test_helpers:find_free_port(),
+    Name = list_to_atom("open_stream_listener_" ++ atom_to_list(Transport) ++ "_"
+                        ++ integer_to_list(erlang:unique_integer([positive]))),
+    {ok, _} = webtransport:start_listener(Name, maps:merge(#{
+        transport => Transport,
+        port => Port,
+        certfile => proplists:get_value(certfile, Config),
+        keyfile => proplists:get_value(keyfile, Config),
+        handler => wt_open_stream_handler,
+        handler_opts => #{owner => self()}
+    }, ListenerOpts)),
+    try
+        timer:sleep(100),
+        {ok, Client} = webtransport:connect("localhost", Port, <<"/test">>, maps:merge(#{
+            transport => Transport,
+            verify => verify_none,
+            handler_opts => #{owner => self()}
+        }, ClientOpts)),
+        {ok, Ready} = webtransport:open_stream(Client, bidi),
+        ok = webtransport:send(Client, Ready, <<"ready">>, fin),
+        Server = receive {open_stream_handler, S} -> S
+                 after 2000 -> error(no_server_session) end,
+        Fun(Server, Client)
+    after
+        webtransport:stop_listener(Name),
+        timer:sleep(100),
+        flush_exits(),
+        process_flag(trap_exit, false)
+    end.
+
+%% Gather what the client receives, per stream: `{Type, Data, fin | open}',
+%% or `{Type, <<>>, {reset, Code}}' for a stream the server reset. Waits
+%% until `Count' streams are done or the messages stop.
+collect_streams(_Client, Count, Acc) when map_size(Acc) >= Count ->
+    collect_streams_rest(Acc);
+collect_streams(Client, Count, Acc) ->
+    receive
+        {webtransport, Client, {stream, Id, Type, Data}} ->
+            collect_streams(Client, Count, add_stream_data(Id, Type, Data, open, Acc));
+        {webtransport, Client, {stream_fin, Id, Type, Data}} ->
+            collect_streams(Client, Count, add_stream_data(Id, Type, Data, fin, Acc));
+        {webtransport, Client, {stream_closed, Id, {reset, _} = Reset}} ->
+            collect_streams(Client, Count, add_stream_close(Id, Reset, Acc))
+    after 2000 ->
+        collect_streams_rest(Acc)
+    end.
+
+%% Anything else already on its way, so a stream that should not exist
+%% shows up.
+collect_streams_rest(Acc) ->
+    receive
+        {webtransport, _, {stream, Id, Type, Data}} ->
+            collect_streams_rest(add_stream_data(Id, Type, Data, open, Acc));
+        {webtransport, _, {stream_fin, Id, Type, Data}} ->
+            collect_streams_rest(add_stream_data(Id, Type, Data, fin, Acc))
+    after 300 ->
+        Acc
+    end.
+
+add_stream_data(Id, Type, Data, State, Acc) ->
+    {Type, Buf, _} = maps:get(Id, Acc, {Type, <<>>, open}),
+    Acc#{Id => {Type, <<Buf/binary, Data/binary>>, State}}.
+
+add_stream_close(Id, Reset, Acc) ->
+    {Type, Buf, _} = maps:get(Id, Acc, {uni, <<>>, open}),
+    Acc#{Id => {Type, Buf, Reset}}.
 
 open_bidi_when_allowed(Session) ->
     case webtransport:open_stream(Session, bidi) of

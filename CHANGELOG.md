@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A handler can now open a stream and send on it in one action, with
+  `{open_stream, Type, Data}` or `{open_stream, Type, Data, fin}`. The
+  `{open_stream, Type}` action never told the handler the new stream's ID,
+  so it could not send on that stream without a helper process. If the
+  stream cannot be opened or the data cannot be sent, the handler's
+  `handle_action_failed/3` gets the action, as before.
+
 ## 0.5.16 - 2026-12-13
 
 - Requires h2 0.20.0. Over HTTP/2, `connect` to an IP address sent that

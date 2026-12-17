@@ -282,6 +282,8 @@ handle_stream(Stream, bidi, Data, State) ->
 | `{send, Stream, Data, fin}` | Send data and half-close the stream |
 | `{send_datagram, Data}` | Send an unreliable datagram |
 | `{open_stream, bidi \| uni}` | Open a new stream |
+| `{open_stream, bidi \| uni, Data}` | Open a new stream and send `Data` on it |
+| `{open_stream, bidi \| uni, Data, fin}` | Open a new stream, send `Data` and half-close it |
 | `{close_stream, Stream}` | Half-close a stream (send FIN) |
 | `{reset_stream, Stream, ErrorCode}` | Abort a stream with an error code |
 | `{stop_sending, Stream, ErrorCode}` | Ask the peer to stop sending on a stream |
