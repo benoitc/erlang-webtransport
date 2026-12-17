@@ -157,6 +157,8 @@
     {send, webtransport:stream(), iodata(), fin} |
     {send_datagram, iodata()} |
     {open_stream, bidi | uni} |
+    {open_stream, bidi | uni, iodata()} |
+    {open_stream, bidi | uni, iodata(), fin} |
     {close_stream, webtransport:stream()} |
     {reset_stream, webtransport:stream(), non_neg_integer()} |
     {stop_sending, webtransport:stream(), non_neg_integer()} |

@@ -1843,13 +1843,13 @@ dispatch_action({open_stream, Type} = Action, StateData) ->
     case do_open_stream(Type, StateData) of
         {ok, _StreamId, StateData1} ->
             {StateData1, continue};
-        {error, stream_limit_reached = Reason} ->
-            handle_action_failure(Action, Reason, mark_blocked(Type, StateData));
-        {error, stream_limit = Reason} ->
-            handle_action_failure(Action, Reason, mark_transport_blocked(Type, StateData));
         {error, Reason} ->
-            handle_action_failure(Action, Reason, StateData)
+            open_failure(Action, Type, Reason, StateData)
     end;
+dispatch_action({open_stream, Type, Data} = Action, StateData) ->
+    open_and_send(Action, Type, Data, false, StateData);
+dispatch_action({open_stream, Type, Data, fin} = Action, StateData) ->
+    open_and_send(Action, Type, Data, true, StateData);
 dispatch_action({close_stream, _Stream} = Action, StateData) ->
     apply_do_result(do_close_stream(element(2, Action), StateData), StateData, Action);
 dispatch_action({reset_stream, Stream, Code} = Action, StateData) ->
@@ -1862,6 +1862,39 @@ dispatch_action(drain_session, StateData) ->
 dispatch_action({close_session, ErrorCode, Reason}, StateData) ->
     do_close(ErrorCode, Reason, StateData),
     {StateData#data{close_info = {ErrorCode, Reason}}, {stop, normal}}.
+
+%% An `open_stream' action that could not open: tell the handler, and
+%% remember a stream limit so it hears when the peer raises it.
+open_failure(Action, Type, stream_limit_reached = Reason, StateData) ->
+    handle_action_failure(Action, Reason, mark_blocked(Type, StateData));
+open_failure(Action, Type, stream_limit = Reason, StateData) ->
+    handle_action_failure(Action, Reason, mark_transport_blocked(Type, StateData));
+open_failure(Action, _Type, Reason, StateData) ->
+    handle_action_failure(Action, Reason, StateData).
+
+%% Open a stream and send on it in one step, for a handler that has no way
+%% to learn the new stream's ID. If the send fails, the handler cannot name
+%% the stream either, so it is reset rather than left open.
+open_and_send(Action, Type, Data, Fin, StateData) ->
+    Bin = iolist_to_binary(Data),
+    case do_open_stream(Type, StateData) of
+        {ok, StreamId, StateData1} ->
+            case do_send(StreamId, Bin, Fin, StateData1) of
+                {ok, StateData2} ->
+                    {StateData2, continue};
+                {error, Reason} ->
+                    handle_action_failure(Action, Reason,
+                                          abandon_stream(StreamId, StateData1))
+            end;
+        {error, Reason} ->
+            open_failure(Action, Type, Reason, StateData)
+    end.
+
+abandon_stream(StreamId, StateData) ->
+    case do_reset_stream(StreamId, 0, StateData) of
+        {ok, StateData1} -> StateData1;
+        {error, _} -> StateData
+    end.
 
 apply_do_result({ok, StateData1}, _OldState, _Action) ->
     {StateData1, continue};

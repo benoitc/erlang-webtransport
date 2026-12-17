@@ -235,6 +235,8 @@ handle_stream(Stream, bidi, Data, State) ->
 | `{send, Stream, Data, fin}` | Send data and half-close the stream |
 | `{send_datagram, Data}` | Send an unreliable datagram |
 | `{open_stream, bidi \| uni}` | Open a new stream |
+| `{open_stream, bidi \| uni, Data}` | Open a new stream and send `Data` on it |
+| `{open_stream, bidi \| uni, Data, fin}` | Open a new stream, send `Data` and half-close it |
 | `{close_stream, Stream}` | Half-close a stream (send FIN) |
 | `{reset_stream, Stream, ErrorCode}` | Abort a stream with an error code |
 | `{stop_sending, Stream, ErrorCode}` | Ask the peer to stop sending |
@@ -279,6 +281,16 @@ handle_info({push_data, Payload}, #{session := Session} = State) ->
     {ok, State}.
 ```
 
-Or use the `{open_stream, bidi}` action and handle the new stream's ID in a
-subsequent callback. Note: the action variant discards the stream ID, so use
-the spawn approach when you need to send on the new stream immediately.
+Or use an action. `{open_stream, Type, Data}` opens a stream and sends
+`Data` on it, and `{open_stream, Type, Data, fin}` also half-closes it. Neither
+needs the new stream's ID, and neither needs a helper process:
+
+```erlang
+handle_info({push_data, Payload}, State) ->
+    {ok, State, [{open_stream, uni, Payload, fin}]}.
+```
+
+If the stream cannot be opened, or `Data` cannot be sent, `handle_action_failed/3`
+gets the action and the reason, and the stream is not left open. A plain
+`{open_stream, Type}` still opens a stream without telling the handler its ID;
+use `webtransport:open_stream/2` from a helper process when you need the ID.
