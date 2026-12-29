@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.17 - 2026-12-29
 
 - Requires quic 3.5.0. Over HTTP/3, a CONNECT request with a space or a
   tab in `:path` or `:authority` is refused as malformed (RFC 9114
