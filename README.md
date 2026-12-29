@@ -417,7 +417,7 @@ See the [Integration guide](docs/integration.md) for details.
 |--------|---------|-------------|
 | `transport` | `h3` | `h2` or `h3` |
 | `verify` | `verify_peer` | `verify_peer` or `verify_none` |
-| `cacertfile` | -- | Path to CA certificate bundle for peer verification. A file that cannot be read or holds no certificate fails the connect with `{error, {cacertfile, File, Reason}}` |
+| `cacertfile` | -- | Path to CA certificate bundle for peer verification. A file that cannot be read or holds no certificate fails the connect with `{error, {cacertfile, File, Reason}}`. Over HTTP/3, a certificate in it that issues others must be a CA certificate (`basicConstraints` with `cA` set); a server certificate listed there directly is trusted as itself |
 | `certfile` | -- | Client certificate (mutual TLS) |
 | `keyfile` | -- | Client private key (mutual TLS) |
 | `headers` | `[]` | Extra headers on the CONNECT request |

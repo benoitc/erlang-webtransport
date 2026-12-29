@@ -59,8 +59,7 @@ webtransport:start_listener(srv, Opts#{transport => h3,
                                        ip => {0,0,0,0,0,0,0,1}}).
 ```
 
-Works for both `h3` and `h2`. (h2 IPv6 binding requires the `h2` library
-0.7.0 or later, which this release depends on.)
+Works for both `h3` and `h2`.
 
 ### Bound address
 
@@ -80,7 +79,7 @@ webtransport:connect(Host, Port, Path, Opts).
 |--------|---------|-------------|
 | `transport` | `h3` | `h2` or `h3` |
 | `verify` | `verify_peer` | `verify_peer` or `verify_none` |
-| `cacertfile` | -- | Path to CA certificate bundle. A file that cannot be read or holds no certificate fails the connect with `{error, {cacertfile, File, Reason}}` |
+| `cacertfile` | -- | Path to CA certificate bundle. A file that cannot be read or holds no certificate fails the connect with `{error, {cacertfile, File, Reason}}`. Over HTTP/3, a certificate in it that issues others must be a CA certificate (`basicConstraints` with `cA` set); a server certificate listed there directly is trusted as itself |
 | `certfile` | -- | Client certificate (mutual TLS) |
 | `keyfile` | -- | Client private key (mutual TLS) |
 | `headers` | `[]` | Extra headers on the CONNECT request |
