@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Requires quic 3.5.0. Over HTTP/3, a CONNECT request with a space or a
+  tab in `:path` or `:authority` is refused as malformed (RFC 9114
+  Section 4.3.1). A connection that loses several packets in a row
+  recovers sooner (RFC 9002 Section 6.2.4), a listener limits the
+  stateless resets it sends (RFC 9000 Section 10.3.3), and a client that
+  verifies the server refuses a certificate whose issuer is not a CA
+  (RFC 5280 Section 4.2.1.9).
+- Requires h2 0.21.0. Over HTTP/2, listeners send small writes at once
+  (`TCP_NODELAY`), and a request with more than one `Host` header is
+  refused (RFC 9113 Section 8.3.1).
+
 ## 0.5.16 - 2026-12-13
 
 - Requires h2 0.20.0. Over HTTP/2, `connect` to an IP address sent that
