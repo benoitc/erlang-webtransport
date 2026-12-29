@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Requires h2 0.22.0. Over HTTP/2, ending a session for a protocol error
+  while its client was still sending could close the whole connection, and
+  every other session on it. What the client had already sent is now
+  dropped (RFC 9113 Section 5.1).
+- Over HTTP/2, a peer that changed its header table size, as some proxies
+  do, could refuse the connection with a compression error. The change is
+  now acknowledged as required (RFC 7541 Section 4.2).
+
 ## 0.5.17 - 2026-12-29
 
 - Requires quic 3.5.0. Over HTTP/3, a CONNECT request with a space or a
