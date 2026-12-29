@@ -103,5 +103,13 @@ random_data(Size) when Size > 0 ->
 find_free_port() ->
     {ok, Socket} = gen_tcp:listen(0, [{reuseaddr, true}]),
     {ok, Port} = inet:port(Socket),
+    %% HTTP/3 listens on UDP: another process may hold the same port there.
+    Udp = gen_udp:open(Port),
     gen_tcp:close(Socket),
-    Port.
+    case Udp of
+        {ok, UdpSocket} ->
+            gen_udp:close(UdpSocket),
+            Port;
+        {error, eaddrinuse} ->
+            find_free_port()
+    end.
