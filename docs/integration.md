@@ -106,6 +106,11 @@ my_h2_handler(Conn, StreamId, <<"GET">>, Path, Headers) ->
     serve_static(Conn, StreamId, Path, Headers).
 ```
 
+Start h2 with `handler`, not with its `connection_handler` or
+`stream_handler` options. With those, h2 sends early stream data to your
+process instead of keeping it for the session, so capsules that arrive before
+`accept/4` returns can be lost.
+
 ## What `accept/4` does
 
 `accept(Conn, StreamId, Headers, Opts)` performs these steps:
