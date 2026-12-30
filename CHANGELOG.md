@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.5.18 - 2026-12-30
 
+- Requires quic 3.6.0. Over HTTP/3, a stream could stop sending for good
+  to a peer that reads slowly, although the peer had granted more credit
+  (RFC 9000 Section 4.1). A long-lived connection whose peer reset streams
+  could be closed with a flow control error while it buffered nothing
+  (draft-ietf-quic-reliable-stream-reset-11 Section 4).
+- Over HTTP/3, a client now ignores packets that do not come from the
+  address it connected to or the server's preferred address (RFC 9000
+  Section 9). If your server has several addresses and clients can no
+  longer connect, set the listener's `ip` option to the address they use.
 - Requires h2 0.22.0. Over HTTP/2, ending a session for a protocol error
   while its client was still sending could close the whole connection, and
   every other session on it. What the client had already sent is now
