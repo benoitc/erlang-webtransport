@@ -71,6 +71,10 @@ resolves the same router from its `H3Conn`. So if your server dispatches each
 request to a per-request worker, calling `accept/4` from that worker still
 routes the session's incoming streams and datagrams correctly.
 
+Give `quic_h3` a `handler`, not `handler => none`. With `none`, requests go to
+the owner of the connection, which `h3_settings/0` sets to the stream router,
+and they are never answered.
+
 ## HTTP/2 (erlang_h2)
 
 ### 1. Merge WT settings into your server opts
