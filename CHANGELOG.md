@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.18 - 2026-12-30
 
 - Requires quic 3.6.0. Over HTTP/3, a stream could stop sending for good
   to a peer that reads slowly, although the peer had granted more credit
