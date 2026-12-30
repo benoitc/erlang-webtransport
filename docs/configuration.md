@@ -19,7 +19,7 @@ webtransport:start_listener(Name, Opts).
 | `max_streams_bidi` | no | 100 | Bidirectional streams the peer may have open at once |
 | `max_streams_uni` | no | 100 | Unidirectional streams the peer may have open at once |
 | `max_send_buffer` | no | 4194304 (4 MB) | Bytes a session may hold waiting for the peer's flow-control credit; a send beyond it fails with `{error, send_buffer_full}` |
-| `ip` | no | wildcard | Bind address (`inet:ip_address()`; IPv4 4-tuple or IPv6 8-tuple) |
+| `ip` | no | wildcard | Bind address (`inet:ip_address()`; IPv4 4-tuple or IPv6 8-tuple). Set it for `h3` when the host has several addresses: a client ignores answers from another address than the one it connected to |
 | `family` | no | `inet` | `inet` or `inet6`; forces the family when no `ip` is given (e.g. the IPv6 wildcard) |
 | `socket_opts` | no | `[]` | Extra options for the underlying listener socket (h3 only) |
 | `sni_callback` | no | -- | Per-SNI certificate selection (see below) |
