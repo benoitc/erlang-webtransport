@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.20 - 2027-01-01
 
 - Requires quic 3.7.0. Over HTTP/3, a handshake no longer times out when the
   server's certificate chain is about 3 KB or longer and the client's port
