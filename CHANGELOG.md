@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Requires quic 3.6.2. Over HTTP/3, a server handles a client that changes
+  address more strictly: what it sends to an address that is not validated
+  yet stays within the limit (RFC 9000 Section 8), and a connection ID is no
+  longer used for two addresses, which let an observer link them (RFC 9000
+  Section 9.5).
+- Over HTTP/3, the address validation tokens a server gives its clients are
+  now encrypted, so they can no longer link a client's connections (RFC 9000
+  Section 8.1.3). Tokens from an earlier version are not accepted: the client
+  is treated as a new one. If you embed the library in servers that share a
+  `reset_secret`, upgrade them together.
+- Over HTTP/3, when a connection receives events faster than they are
+  processed, datagrams are dropped and the peer gets no new streams until the
+  backlog is gone. Before, the backlog could grow without a limit.
+- Over HTTP/3, a connection closes before it passes the limit on how much
+  may be encrypted with one key, if the peer never confirms a key update
+  (RFC 9001 Section 6.6).
+- Known issue: over HTTP/3, when the server's certificate chain is about 3 KB
+  or longer and the client's port changes during the handshake, the handshake
+  can time out. The client can connect again.
+- Requires h2 0.23.0. Nothing changes for your sessions over HTTP/2.
+
 ## 0.5.18 - 2026-12-30
 
 - Requires quic 3.6.0. Over HTTP/3, a stream could stop sending for good
