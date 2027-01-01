@@ -90,6 +90,10 @@ handle_datagram(Data, State) ->
     {ok, State} | {ok, State, Actions} | {stop, Reason, State}
 ```
 
+A datagram can also be lost on your side. Over HTTP/3, when a connection
+receives events faster than they are processed, its datagrams are dropped and
+the peer gets no new streams until the backlog is gone.
+
 ### `handle_stream_closed/3` (required)
 
 Called when a stream closes or is reset by the peer.
