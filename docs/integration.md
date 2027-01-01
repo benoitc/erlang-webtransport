@@ -39,6 +39,22 @@ webtransport:h3_settings(#{
 }).
 ```
 
+When more than 1000 messages wait for a connection's stream router, its
+datagrams are dropped and the peer gets no new streams until the router catches
+up. To change that limit, set `max_owner_queue` in `quic_opts` and keep the
+values `h3_settings/0` put there:
+
+```erlang
+WTOpts = webtransport:h3_settings(),
+QuicOpts = maps:get(quic_opts, WTOpts),
+H3Opts = WTOpts#{
+    cert => CertDer,
+    key => PrivateKey,
+    handler => fun my_handler/5,
+    quic_opts := QuicOpts#{max_owner_queue => 5000}
+}.
+```
+
 ### 2. Route requests and accept WebTransport
 
 ```erlang
