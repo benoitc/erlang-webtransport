@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Requires quic 3.7.0. Over HTTP/3, a handshake no longer times out when the
+  server's certificate chain is about 3 KB or longer and the client's port
+  changes during the handshake (RFC 9000 Section 8.1). This was the known
+  issue in 0.5.19.
+- If you also use quic for Erlang distribution, upgrade all the nodes of a
+  cluster together: nodes with quic 3.7.0 and nodes with an earlier version
+  cannot connect to each other.
+- Requires h2 0.24.0. Over HTTP/2, reading from a connection costs less. A
+  connection can now have up to about 256 KB received and not yet processed,
+  instead of 16 KB.
+
 ## 0.5.19 - 2027-01-01
 
 - Requires quic 3.6.2. Over HTTP/3, a server handles a client that changes
