@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.19 - 2027-01-01
 
 - Requires quic 3.6.2. Over HTTP/3, a server handles a client that changes
   address more strictly: what it sends to an address that is not validated
