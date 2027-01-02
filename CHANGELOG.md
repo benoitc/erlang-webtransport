@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Requires quic 3.7.1. Nothing changes for your sessions over HTTP/3. If you
+  also use quic for Erlang distribution, a cluster on quic 3.6.2 or earlier
+  can now upgrade one node at a time by setting `handshake_framing` to
+  `legacy_compat`, instead of upgrading all nodes together.
+
 ## 0.5.20 - 2027-01-01
 
 - Requires quic 3.7.0. Over HTTP/3, a handshake no longer times out when the
