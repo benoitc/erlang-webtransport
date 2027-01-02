@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.21 - 2027-01-02
 
 - Requires quic 3.7.1. Nothing changes for your sessions over HTTP/3. If you
   also use quic for Erlang distribution, a cluster on quic 3.6.2 or earlier
